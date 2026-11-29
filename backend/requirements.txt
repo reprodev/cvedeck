@@ -7,7 +7,7 @@ alembic==1.20.1
 paramiko==5.1.0
 pywinrm==0.5.0
 uvicorn==0.54.0
-httpx==0.28.1
+httpx==0.29.0
 
 # PostgreSQL driver, used when CVEDECK_DB_URL points at postgresql+psycopg://.
 # Harmless when the deployment stays on the default SQLite database.
