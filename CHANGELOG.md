@@ -8,6 +8,42 @@ All notable changes to the **CveDeck** project are documented here.
 
 ---
 
+## [0.19.1] - 2026-12-25
+
+A wrong passphrase on a modern SSH key now says so.
+
+### Fixed
+
+- **A wrong or missing passphrase is reported as one, for every key format**
+  (Req 11.4). CveDeck recognised a wrong passphrase by the words in the
+  library's error message, and those words differ by key format. For a key
+  in the OpenSSH format -- what `ssh-keygen` writes by default -- a mistyped
+  passphrase was always reported as "unsupported or malformed private key",
+  which sends you looking for a problem with the key instead of retyping the
+  passphrase. Measured in the 0.19.0 image, 2,000 of 2,000 such keys were
+  misreported, and so were about 1 in 400 older PEM-format keys. CveDeck now
+  reads whether a key is encrypted from the key itself, so the message is
+  right whichever format you use and whatever library versions are
+  installed. A key that is genuinely malformed is still reported as
+  malformed.
+
+### Changed
+
+- **Builds install exactly the versions that were tested.** `cryptography`,
+  `bcrypt` and `starlette` are now pinned. They come in through paramiko and
+  FastAPI, so until now each image took whatever was current on the day it
+  was built: 0.19.0 carries cryptography and bcrypt versions no release had
+  been tested with.
+- fastapi 0.167.0, sqlalchemy 2.1.10, uvicorn 0.56.0, httpx 0.29.0,
+  psycopg 3.3.10; vite 8.4.1, vitest 5.1.2, jest-dom 8.0.0;
+  `docker/login-action` 4.8.0 (Dependabot #54, #55, #56, #58).
+- parse5 8.1.1 in the frontend's test tooling, for GHSA-wp8c-jm64-5g84 (a denial
+  of service in jsdom's HTML parser; test-only, never in the image).
+
+No migration.
+
+---
+
 ## [0.19.0] - 2026-11-28
 
 The dashboard no longer freezes while the daily feed refresh writes.

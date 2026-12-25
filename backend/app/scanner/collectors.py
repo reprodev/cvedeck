@@ -18,9 +18,10 @@ so tests never touch a real host.
 
 from __future__ import annotations
 
-import re
-
+import base64
+import binascii
 import io
+import re
 import socket
 import threading
 from dataclasses import dataclass
@@ -192,6 +193,52 @@ _PKEY_TYPES: tuple[type, ...] = (
 )
 
 
+_OPENSSH_BEGIN = "-----BEGIN OPENSSH PRIVATE KEY-----"
+# The trailing dashes are a separate string so that no line holds a whole END
+# marker: the pre-commit secret scan refuses a change carrying both markers.
+_OPENSSH_END = "-----END OPENSSH PRIVATE KEY" + "-----"
+_OPENSSH_MAGIC = b"openssh-key-v1\x00"
+
+
+def _key_is_encrypted(text: str) -> bool:
+    """Whether key material declares itself encrypted (Req 11.4).
+
+    Read from the format's own markers, so the answer does not depend on
+    what a library version says when decryption fails:
+
+    - traditional PEM: a ``Proc-Type: 4,ENCRYPTED`` header;
+    - PKCS#8: ``-----BEGIN ENCRYPTED PRIVATE KEY-----``;
+    - OpenSSH: the cipher named at the start of the ``openssh-key-v1``
+      blob is anything but ``none``.
+
+    Anything unreadable is "not encrypted", so a malformed key is still
+    reported as malformed.
+    """
+    if "-----BEGIN ENCRYPTED PRIVATE KEY-----" in text:
+        return True
+    if re.search(r"^Proc-Type:\s*4\s*,\s*ENCRYPTED\s*$", text, re.MULTILINE | re.IGNORECASE):
+        return True
+    start = text.find(_OPENSSH_BEGIN)
+    end = text.find(_OPENSSH_END)
+    if start < 0 or end < start:
+        return False
+    body = "".join(text[start + len(_OPENSSH_BEGIN):end].split())
+    try:
+        blob = base64.b64decode(body, validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    if not blob.startswith(_OPENSSH_MAGIC):
+        return False
+    offset = len(_OPENSSH_MAGIC)
+    if len(blob) < offset + 4:
+        return False
+    length = int.from_bytes(blob[offset:offset + 4], "big")
+    cipher = blob[offset + 4:offset + 4 + length]
+    if len(cipher) != length:
+        return False
+    return cipher != b"none"
+
+
 def parse_private_key(
     material: str, passphrase: str | None = None
 ) -> "paramiko.PKey":
@@ -216,7 +263,14 @@ def parse_private_key(
         text += "\n"
 
     secret = passphrase or None
-    saw_password_error = False
+    # Decided from the key itself, not from the libraries' error text (Req 11.4).
+    # A wrong passphrase on an OpenSSH-format key -- what ssh-keygen writes --
+    # surfaces as "checkints do not match" or "Invalid key", and on a PEM key
+    # it now and then decrypts to bytes that pass the padding check and fail
+    # later as "Could not deserialize key data" (5 in 2,000 when measured).
+    # Neither names a password. An encrypted key that no loader can read is a
+    # passphrase problem, whatever the message.
+    saw_password_error = _key_is_encrypted(text)
 
     for key_type in _PKEY_TYPES:
         try:

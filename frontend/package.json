@@ -1,7 +1,7 @@
 {
   "name": "cvedeck-frontend",
   "private": true,
-  "version": "0.19.0",
+  "version": "0.19.1",
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
@@ -20,16 +20,17 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@testing-library/jest-dom": "^6.4.8",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.0.0",
-    "@testing-library/user-event": "^14.6.13",
-    "@types/react": "^19.3.0",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "fast-check": "^4.11.0",
     "jsdom": "^29.1.1",
     "typescript": "^5.5.4",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }

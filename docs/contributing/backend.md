@@ -368,6 +368,10 @@ disk. Parse before allocating a client so a bad key is reported as a key problem
 a connection failure. `CVEDECK_DEFAULT_SSH_KEY_PATH` provides the Phase B server
 key, re-read per scan so rotation needs no restart; it applies to Linux only, since
 WinRM has no SSH-key equivalent. A credential failure isolates to its own target.
+Whether a key is encrypted is read from the key's own markers (`_key_is_encrypted`:
+PEM `Proc-Type`, PKCS#8 `ENCRYPTED PRIVATE KEY`, the OpenSSH cipher name), never
+from a library's error text (Req 11.4, Property 27). Matching on messages called
+every wrong passphrase on an OpenSSH-format key a malformed key until 0.19.1.
 
 ### Unmatchable platforms are refused
 

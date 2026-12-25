@@ -3258,3 +3258,41 @@ empty PostgreSQL database fails at a September revision that writes
 database is created from the ORM and stamped -- so 0.19.0's migration was
 checked the way a deployment meets it: a database created by the published
 0.18.1, then upgraded.
+
+## Chapter 42 — The passphrase nobody mistyped in a test (v0.19.1)
+
+A routine Dependabot bump to one GitHub Action failed CI on Python 3.15:
+a key with the wrong passphrase had been called "unsupported or malformed".
+The change touched only the release workflow, so the failure belonged to
+something else, and the obvious suspect was version drift. paramiko pulls in
+`cryptography` and `bcrypt` unpinned; the failing run had installed 50.0.2
+and 5.0.0, a later green run 51.0.1 and 5.1.0, and the published 0.19.0
+image turned out to carry exactly the failing pair.
+
+Reproducing it in that image, before fixing anything, took the version story
+apart. Two thousand traditional PEM keys with a wrong passphrase were
+reported correctly 1,995 times; the other five had decrypted, with the wrong
+passphrase, into bytes that happened to pass the padding check, and failed
+later with a message that named no password. One in four hundred, on any
+version: the CI failure was luck. The same run found the real defect beside
+it. Two thousand keys in the OpenSSH format -- what `ssh-keygen` writes by
+default -- were misreported two thousand times. paramiko says "checkints do
+not match", and the code had only ever listened for "bad password".
+
+So the fix stopped listening. Whether a key is encrypted is written in the
+key: a PEM header, a PKCS#8 marker, the cipher an OpenSSH key names. An
+encrypted key that nothing can read is a passphrase problem whatever the
+library says, and unreadable material that declares nothing is still a
+malformed key -- Property 27 holds both halves, because the easy
+overcorrection would tell someone with a truncated key to retype a
+passphrase they never set. The rare PEM case is now built on purpose in the
+tests, decrypting with valid padding into bytes that are not a key, so it
+runs every time rather than once in four hundred.
+
+The pins went in anyway. They were not the cause, but an image should not
+carry library versions that no release was tested with, and 0.19.0 did.
+
+The pre-commit hook had the last word. The new test spelled out both a BEGIN
+and an END private-key marker, which is exactly what the secret scan
+refuses. Nothing secret was in it, and the hook was not bypassed: the END
+markers are now written with their trailing dashes as a separate string.

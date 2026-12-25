@@ -128,7 +128,7 @@ same change.
 - [Dependency lists hold only package names](docs/contributing/backend.md#dependency-lists-hold-only-package-names): A dependency list holds only real package names; filters run on the raw token before any split.
 - [Per-target fault isolation and timeouts](docs/contributing/backend.md#per-target-fault-isolation-and-timeouts): A failing target never aborts the batch or causes a 500; connect and command timeouts are separate.
 - [Collectors are read-only](docs/contributing/backend.md#collectors-are-read-only): Collectors issue inventory reads only; any `>` other than `2>/dev/null` counts as a write.
-- [SSH credentials](docs/contributing/backend.md#ssh-credentials): Exactly one of password / private key, both `SecretStr`; keys parsed in memory, never written to disk.
+- [SSH credentials](docs/contributing/backend.md#ssh-credentials): Exactly one of password / private key, both `SecretStr`; keys parsed in memory, never written to disk; encryption read from the key, never from error text.
 - [Unmatchable platforms are refused](docs/contributing/backend.md#unmatchable-platforms-are-refused): A platform that cannot be matched (Windows) is refused, not scanned; a mixed batch is refused whole.
 - [Judge fixes against the host release](docs/contributing/backend.md#judge-fixes-against-the-host-release): Vulnerabilities and fixes are judged against the host's own distribution release; silence never turns a host clean.
 - [Kernel feeds](docs/contributing/backend.md#kernel-feeds): Fedora/Arch, Oracle and AL2023 kernel feeds: whole-set evaluation, series-aware ranges; new feed hosts need the owner's review.

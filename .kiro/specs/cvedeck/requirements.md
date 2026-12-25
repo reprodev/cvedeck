@@ -280,7 +280,8 @@ using SSH keys, so that I do not have to enable password authentication.
 3. IF a key is malformed THEN the system SHALL report a key error before
    attempting a network connection, distinct from a connection failure.
 4. IF a key's passphrase is missing or incorrect THEN the system SHALL report
-   that distinctly from a malformed key.
+   that distinctly from a malformed key, for every key format it accepts
+   (11.1).
 5. THE system SHALL require exactly one of password or private key per target.
 6. WHERE a server-managed key is configured AND a Linux target supplies no
    credentials THEN the system SHALL authenticate with that key.

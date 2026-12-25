@@ -584,6 +584,14 @@ The rewrite is committed in parts so that a 414,000-row set no longer holds SQLi
 
 **Validates: Requirements 13.12**
 
+### Property 27: A key's passphrase problem is reported as one
+
+*For any* key material that declares itself encrypted -- traditional PEM, PKCS#8 or OpenSSH -- and that no supported loader can read, with any passphrase or none, the error SHALL name the passphrase; and *for any* material that declares no encryption and cannot be read, the error SHALL name the supported key formats and SHALL NOT mention a passphrase.
+
+The two halves pull against each other on purpose. Reading every failure as a passphrase problem would satisfy the first and tell someone with a truncated key to retype a passphrase they never set. Reading the libraries' messages, as 0.19.0 did, satisfied neither for the key format `ssh-keygen` writes by default.
+
+**Validates: Requirements 11.3, 11.4**
+
 ## Addendum: design changes after the initial implementation
 
 Covers Requirements 10-16 (see requirements.md addendum).
@@ -621,7 +629,13 @@ choice to paramiko's argument precedence rather than to an explicit decision.
 
 Keys are parsed by `parse_private_key` from an in-memory buffer, before an SSH
 client is allocated, so a malformed key or wrong passphrase is reported as such
-rather than surfacing later as a connection failure.
+rather than surfacing later as a connection failure. Whether a key is encrypted
+is read from the key itself -- a PEM `Proc-Type: 4,ENCRYPTED` header, a PKCS#8
+`ENCRYPTED PRIVATE KEY`, or the cipher an OpenSSH key names -- and an encrypted
+key no loader can read is a passphrase problem (Property 27). Until 0.19.1 this
+was inferred from the libraries' error text, which named no password for any
+OpenSSH-format key and, about once in 400 tries, for a PEM key whose wrong
+passphrase happened to decrypt with valid padding.
 
 ### Collector
 
