@@ -126,7 +126,9 @@ about in review.
 
 ## Other invariants
 
-`AGENTS.md` §3 is the full list. The ones contributors trip over most:
+`AGENTS.md` §3 indexes the full list, and the rules themselves, with the reason
+and the test behind each, are in [`docs/contributing/`](docs/contributing/) --
+backend, frontend and security. The ones contributors trip over most:
 
 **Collectors are read-only.** They may issue inventory-read commands only —
 `os-release`, package queries, kernel and reboot probes, `Get-CimInstance`,
@@ -200,12 +202,27 @@ do not always match the revision chain, which has caught people out.
    ```bash
    cd backend  && pytest
    cd frontend && npm test && npm run typecheck
+   python scripts/check_spec_citations.py
    ```
+   `scripts/Verify-Release.ps1` runs all of this and the container checks in
+   one go.
 5. Update `CHANGELOG.md` under an `## [Unreleased]` heading.
-6. Update `DEPLOYMENT.md` if you added a config knob, and `AGENTS.md` §3 if you
-   added or changed an invariant.
+6. Update `DEPLOYMENT.md` if you added a config knob. If you added or changed
+   an invariant, write it in the right file under `docs/contributing/` and give
+   it a line in `AGENTS.md` §3.
 7. Open the PR. Describe what changes for a *user*, not only what changed in the
    code.
+
+### Spec first
+
+The specification in `.kiro/specs/cvedeck/` is the source of truth for what
+CveDeck should do. A change in behaviour updates `requirements.md` and
+`design.md` in the same pull request, and the code and tests that implement an
+acceptance criterion or a correctness property cite it as `Req X.Y` or
+`Property N`. Every criterion and property is cited at least once, and no
+citation points at one that does not exist: `scripts/check_spec_citations.py`
+checks both. Run it before opening the pull request; CI runs it on every pull
+request, and `scripts/Verify-Release.ps1` runs it too.
 
 ### How your change gets published, and how you are credited
 

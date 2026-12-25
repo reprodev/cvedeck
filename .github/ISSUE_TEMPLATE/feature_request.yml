@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: >-
-        Worth a look first: [AGENTS.md §5](https://github.com/reprodev/cvedeck/blob/main/AGENTS.md#5-known-follow-ups--roadmap--research-tracks)
+        Worth a look first: [AGENTS.md §5](https://github.com/reprodev/cvedeck/blob/main/AGENTS.md#5-not-built-yet-and-deferred)
         lists what is already planned.
 
   - type: textarea

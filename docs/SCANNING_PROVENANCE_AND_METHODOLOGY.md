@@ -84,7 +84,8 @@ offline. Enrichment therefore adds no network dependency to a scan.
    - Downloaded whole (one JSON document, ~1,700 entries) and cached in `kev_entries`.
 9. **FIRST Exploit Prediction Scoring System (EPSS):**
    - A daily-refreshed model assigning every published CVE a probability (0.0–1.0) of being exploited within the next 30 days, together with that probability's percentile rank across the whole corpus.
-   - Downloaded whole (one gzipped CSV, ~367,000 rows) and cached in `epss_scores`.
+   - Downloaded whole (one gzipped CSV, now over 400,000 rows) and cached in `epss_scores`.
+   - **Swapped whole, never edited in place** (since 0.19.0, Req 13.12). Each refresh writes the new set under a generation number no reader looks at, committing it in parts so the write never holds the database for long, and a single commit then makes it the set every reader uses. A reader sees yesterday's scores or today's, never a mixture, and a refresh that stops partway leaves yesterday's in use.
    - **The percentile matters as much as the score.** The EPSS distribution is extremely skewed — the overwhelming majority of CVEs sit below 0.01 — so an absolute score misleads where a rank does not. A real example from the live feed: `CVE-2015-2807` scores 0.073, which reads as negligible, and sits at the 93.9th percentile. CveDeck displays both.
 
 ---
@@ -718,6 +719,33 @@ rule as everything above. When CveDeck does not know, it says so.
 Counts always say what they count. The fleet table shows "+3 new / −5 resolved",
 with "3 new findings, 5 resolved findings" as its tooltip and accessible name,
 because the cards above it count hosts.
+
+### G. A Fix the Host Already Has
+
+An advisory sometimes names, for the host's own release, a fix older than the
+version the host already runs. Taken at face value, that finding would offer an
+upgrade the package manager cannot perform and send an alert about a
+vulnerability the advisory itself says is fixed. Taken as resolved, it would
+quietly remove a finding on the strength of data that has just shown it can be
+wrong. CveDeck does neither (Req 14.11, Property 24):
+
+- **The finding is marked *disputed*.** The API reports `fix_status =
+  "disputed"`, so no upgrade is offered and no alert counts it (Req 21.18),
+  while the fix version stays visible.
+- **It is kept and counted.** Fleet counts and triage cards still include it,
+  so a wrong mark can never lower a headline number.
+- **It is decided when read, never stored.** The comparison uses the
+  distribution's own version ordering -- dpkg's for Debian and Ubuntu, rpm's for
+  the RPM families -- the same table the matcher uses to choose a fix.
+- **Undecidable is not disputed.** With no ordering for the ecosystem (Alpine,
+  Wolfi), no installed version, or a comparison that fails, the finding is
+  treated as an ordinary one. Only a comparison that succeeded may take a
+  finding out of an alert; failing the other way would be a silent false
+  negative.
+
+The case is not hypothetical. One upgrade check saw OSV report 6,835 kernel
+CVEs against a Debian host, every one "fixed in" a version older than the
+kernel installed, 13 of them on CISA's KEV list.
 
 ---
 

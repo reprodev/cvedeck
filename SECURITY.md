@@ -158,6 +158,25 @@ scan, and in the request body in transit. Use TLS.
 trigger a scan using that key. Give it a dedicated, unprivileged, read-only
 account on each target — not root.
 
+**An anonymous caller can still make CveDeck read a request body, up to a
+limit.** A request body is read before sign-in is checked, so the only bound
+an unauthenticated caller meets is the body limit: 1 MiB on every route, and
+16 MiB on the scan-batch and enrollment routes. A larger body is refused with
+413 before the rest of it is read (since 0.18.1). The nginx example sets the
+same 16 MiB as `client_max_body_size`; keep a proxy limit in front as well.
+
+**Alerts leave the machine, by design.** With a destination configured,
+CveDeck sends a webhook or ntfy message after scheduled scans and when CISA
+lists a finding you already have as exploited. The destination, its token, the
+signing secret and the detail level are set only in the environment; the
+dashboard can switch alerts on or off and change the threshold, never redirect
+them or make them say more. Destinations must resolve to your own network
+unless `CVEDECK_NOTIFY_ALLOW_PUBLIC` is set, and CveDeck connects to the
+address it checked. A summary names no host, CVE or package. Detailed messages
+need a token and are never sent to ntfy.sh, a token is never sent over plain
+http unless allowed, and webhook messages can be signed with HMAC-SHA256
+(`CVEDECK_NOTIFY_SECRET`).
+
 ## Hardening checklist
 
 - Bind to `127.0.0.1` (`BIND_ADDR=127.0.0.1` in the compose file) and front it

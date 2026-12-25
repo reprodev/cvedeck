@@ -75,6 +75,13 @@ Everything is manual for now: no scheduled scans, and no automated remediation.
   first appeared. A scan that could not reach an advisory source never counts a
   finding as resolved.
 
+- **Scans in the background, and on a schedule.** Scans queue and run one at a
+  time with live progress, and the Scan history tab keeps every one, with what
+  each host found. A queued scan can be cancelled before it starts, and a
+  running one stops after the host it is on. A daily
+  scheduled scan, off until you switch it on, rescans the hosts the
+  server-managed SSH key already reaches, so nothing needs a stored password.
+
 - **Ranks by exploitation, not just severity.** Every finding shows whether CISA
   lists it as actively exploited (with the federal remediation due date), and
   FIRST's modelled probability of exploitation in the next 30 days, with its
@@ -96,6 +103,14 @@ Everything is manual for now: no scheduled scans, and no automated remediation.
   feed that fails to download changes nothing: a signal already known is never
   cleared by an outage.
 
+- **Tells you when something needs you.** An alert goes to a webhook or an ntfy
+  topic when a scheduled scan finds a new actively exploited finding or one at
+  your chosen severity, when a host could not be checked, and when CISA lists a
+  finding you already have as exploited. Never an all-clear. Alerts stay on your
+  network unless you allow otherwise, and a summary names no host, CVE or
+  package: the destination and the detail level are set only in the
+  environment, never from the dashboard.
+
 - **Covers the distributions people actually run.** Debian, Ubuntu, Raspbian,
   RHEL, CentOS, AlmaLinux, Rocky, Oracle, Amazon Linux, Fedora, Alpine, Arch,
   openSUSE, SLES, Wolfi and Chainguard, through a five-tier resolution pipeline. A
@@ -111,7 +126,10 @@ Everything is manual for now: no scheduled scans, and no automated remediation.
   build, and those cleared on a re-scan. For the first group it generates the
   upgrade command for that host's own package manager (`apt`, `dnf`, `apk`,
   `pacman`, `zypper`), plus a bulk script for every fixable package. Commands are
-  for you to review; CveDeck never runs anything on a target.
+  for you to review; CveDeck never runs anything on a target. When an advisory
+  names a fix older than what the host already runs, the finding is marked
+  *disputed*: it is kept and counted, but no upgrade is offered and it never
+  triggers an alert.
 
 - **Shows what a removal would break.** A dependency explorer tells a package
   that eleven applications require apart from a standalone leaf you can safely
@@ -128,6 +146,11 @@ Everything is manual for now: no scheduled scans, and no automated remediation.
   sweep — carrying the exploitation signals the screen shows, and opening as text
   rather than as a formula. Remediation status and notes are stored locally, with
   optional sync to a remote database.
+
+- **Looks after its own data.** `cvedeck-admin backup` takes a consistent,
+  integrity-checked copy of the database while CveDeck runs. SQLite's
+  write-ahead log is available for faster reads on a slow disk, and refused on
+  a network filesystem, where it can corrupt the database.
 
 <p align="center">
   <picture>
@@ -250,6 +273,7 @@ deeper conventions.
 | :--- | :--- |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Configuration, backups, PostgreSQL, reverse proxies, SSH keys, demo mode |
 | [Scanning provenance and methodology](docs/SCANNING_PROVENANCE_AND_METHODOLOGY.md) | Feed ingestion, distribution isolation, and parsing logic |
+| [Contributor invariants](docs/contributing/) | The rules the code must keep, by area -- [backend](docs/contributing/backend.md), [frontend](docs/contributing/frontend.md), [security](docs/contributing/security.md) -- indexed from AGENTS.md |
 | [Development story](docs/DEVELOPMENT_STORY.md) | How the project evolved: the bugs that shaped the architecture and the reasoning behind each invariant |
 | [Specification](.kiro/specs/cvedeck/) | Requirements, design and task plan. Start here before changing behaviour |
 | [Design directions](docs/design/) | The three mockups the current design was chosen from, and why |

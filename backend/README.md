@@ -58,16 +58,18 @@ running this as a container or a systemd service.
 
 Findings are enriched with CISA KEV (actively exploited in the wild) and FIRST
 EPSS (probability of exploitation in the next 30 days). Both are downloaded whole
-and cached locally rather than queried per finding, so a fresh database starts
-with no enrichment at all:
+and cached locally rather than queried per finding. The application refreshes
+them at start-up and every 24 hours (`CVEDECK_FEED_REFRESH_HOURS`); to drive a
+refresh by hand:
 
 ```bash
 curl -X POST http://localhost:8000/api/feeds/refresh   # populate the caches
 curl http://localhost:8000/api/feeds                   # check their age
 ```
 
-Enrichment applies at scan time, so a refresh takes effect on the next scan
-rather than retroactively. Until a feed has loaded, findings report exploitation
+Each refresh is reapplied to the findings already stored, so a CVE added to the
+KEV catalogue is marked on the fleet without a re-scan (Req 10.15). A feed that
+fails to download changes nothing. Until a feed has loaded, findings report exploitation
 status as `null` -- meaning *not checked*, which the UI renders as unknown. That
 is deliberately distinct from `false` (*checked, and not in the catalogue*); see
 `app/services/enrichment.py` for why the two are never collapsed.
@@ -80,11 +82,16 @@ OS-level matching against NVD is implemented but off by default. Enable it with
 
 - `app/` - application package
   - `app/config.py` - environment-driven deployment settings
-  - `app/scanner/` - scanner engine, collectors, matching, and the data-source
-    clients (`osv_client`, `nvd_client`, `kev_client`, `epss_client`)
-  - `app/data/` - persistence (SQLAlchemy models, repositories, Alembic migrations)
-  - `app/services/` - remediation, sync, and threat-intel enrichment
-  - `app/api/` - FastAPI app, routers, and production wiring
+  - `app/scanner/` - scanner engine, collectors, matching, SSH host-key pinning,
+    network discovery, and the data-source clients (`osv_client`, `nvd_client`,
+    `kev_client`, `epss_client`, the Ubuntu and other kernel feeds)
+  - `app/data/` - persistence (SQLAlchemy models, repositories, Alembic migrations,
+    the demo seed)
+  - `app/services/` - threat-intel enrichment and its periodic refresh, the scan
+    job queue and daily schedule, alerts, kernel checks, remediation and sync
+  - `app/auth/` - passwords, tokens, sign-in throttling, and the `cvedeck-admin`
+    command
+  - `app/api/` - FastAPI app, routers, security middleware, and production wiring
 - `tests/` - pytest + Hypothesis test suite
 
 No test reaches the network: every data-source client is exercised against

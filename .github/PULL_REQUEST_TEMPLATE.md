@@ -25,7 +25,7 @@ The problem this solves. If it fixes an issue, link it: "Fixes #123".
 - [ ] `CHANGELOG.md` updated under `## [Unreleased]`
 - [ ] Spec updated (`.kiro/specs/cvedeck/`) if this changes intended behaviour
 - [ ] `DEPLOYMENT.md` updated if this adds a config knob
-- [ ] `AGENTS.md` §3 updated if this adds or changes an invariant
+- [ ] The rule added or changed in `docs/contributing/`, with its line in `AGENTS.md` §3, if this adds or changes an invariant
 - [ ] Hooks enabled (`git config core.hooksPath .githooks`) and not bypassed
 - [ ] No real hostname, address, or credential from your own network — **including
       in test fixtures and UI placeholders**, which is where one got through before
