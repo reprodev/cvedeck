@@ -227,6 +227,14 @@ The image includes the `psycopg` driver, so switching stores needs no rebuild:
 Tables are created on first start as with SQLite. This is also the prerequisite
 for running more than one uvicorn worker — see [Scaling](#scaling).
 
+**Upgrading a PostgreSQL database created before 0.13.0.** Until 0.19.3, starting a
+newer release against such a database failed while migrating it, with a bare
+`AssertionError` in the log, because the migrations that add a new status value to
+PostgreSQL could not run the way CveDeck started them. 0.19.3 and later upgrade it
+normally. Nothing was half-applied: the failed start changed nothing, so the database
+is upgraded cleanly once you run 0.19.3. Databases created on 0.13.0 or later, and
+every SQLite database, were never affected.
+
 ## Native Linux install (systemd)
 
 For hosts without Docker. Requires Python 3.11+ with `venv`, plus Node and npm

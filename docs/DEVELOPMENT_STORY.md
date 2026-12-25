@@ -3296,3 +3296,41 @@ The pre-commit hook had the last word. The new test spelled out both a BEGIN
 and an END private-key marker, which is exactly what the secret scan
 refuses. Nothing secret was in it, and the hook was not bypassed: the END
 markers are now written with their trailing dashes as a separate string.
+
+## Chapter 43 — The migrations nobody ran on PostgreSQL (v0.19.3)
+
+CveDeck has supported PostgreSQL since the early releases, and every test of
+its migrations ran on SQLite. That was safe for the common case, because an
+empty database is never migrated: it is created from the models and stamped
+as current. The chain of twenty-two migrations only runs for a database that
+already exists, and on PostgreSQL nobody had run it.
+
+The first attempt, during 0.19.0's checks, stopped at the second migration:
+a yes/no column with a default of `1`, which SQLite takes and PostgreSQL
+refuses. It was written down as pre-existing and harmless, since real
+installs never take that path. Fixing it, and then fixing the next failure,
+showed that only half of that was true.
+
+The next failure was a status value written before it had been added to
+PostgreSQL's list of allowed values, and fixing that exposed a third
+failure: an empty `AssertionError` from deep inside Alembic. Migrations that
+add such a value must step outside the transaction for a moment, which
+Alembic can only do for a transaction it opened itself, and CveDeck opened
+it for them. That one was not hypothetical. A PostgreSQL database created
+before 0.13.0 meets one of those migrations on its next upgrade, so every
+such deployment had been unable to start a newer release, and nothing had
+said so but the empty assertion. Reproduced with 0.19.2's own code, the
+failed start turned out to leave the database exactly as it was, so the fix
+upgrades it cleanly.
+
+Two traps slowed the work down. Three times a corrected file seemed to have
+no effect: a script started inside the image was importing the copy of
+CveDeck built into it, not the mounted one under test. And a check that
+compared schemas restored a stale backup from a shared temporary folder
+over a migration file when an earlier step failed; git had the original,
+and the file was rebuilt and checked against it.
+
+The chain now runs on a real PostgreSQL server in CI, and a migrated
+database must end with the same schema as a fresh one. The only allowed
+difference is a status value that is never stored, and so is added by no
+migration.

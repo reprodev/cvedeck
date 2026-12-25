@@ -90,6 +90,54 @@ jobs:
         #   python scripts/check_spec_citations.py
         run: python scripts/check_spec_citations.py
 
+  postgres:
+    name: PostgreSQL migrations
+    runs-on: ubuntu-latest
+    # The rest of the suite runs on SQLite, where a PostgreSQL-only migration
+    # defect is invisible: until 0.19.3 the chain could not run on PostgreSQL at
+    # all (Req 13.13). The image is pinned by digest, for the same reason actions
+    # are pinned by SHA. The database is disposable and its name ends in _test,
+    # which the tests insist on before dropping its schema.
+    services:
+      postgres:
+        image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: cvedeck_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cvedeck_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: The whole chain, as the app runs it, on PostgreSQL
+        working-directory: backend
+        env:
+          CVEDECK_TEST_POSTGRES_URL: postgresql+psycopg://postgres:ci-only-password@localhost:5432/cvedeck_test
+        # A skipped test here would be a silent pass, so the run fails if any is.
+        run: |
+          set -o pipefail
+          pytest -ra -p no:cacheprovider tests/test_migrations_postgresql.py | tee pg.log
+          if grep -q -i skipped pg.log; then echo "a PostgreSQL test was skipped"; exit 1; fi
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest

@@ -282,6 +282,17 @@ The env resolves the URL through `app/config.py`, never alembic.ini, so migratio
 always target the database the app uses. `render_as_batch` is on because SQLite
 cannot ALTER COLUMN. Never add a column to `app/data/schema.py` without a revision.
 
+Three rules keep the chain working on PostgreSQL, where the suite does not otherwise
+run (Req 13.13): `upgrade_to_head` hands each Alembic command a connection with no
+transaction open (`_run_alembic`) -- never wrap `command.upgrade` in `engine.begin()`,
+or every revision using `autocommit_block()` fails with a bare `AssertionError`; a
+boolean column's default is `sa.true()` / `sa.false()`, never `sa.text("1")`, which
+PostgreSQL refuses; and a new enum value is added to the PostgreSQL type, by member
+*name*, in an `autocommit_block()` before anything writes it. All three shipped
+broken until 0.19.3. CI's "PostgreSQL migrations" job runs the whole chain on a real
+server (`tests/test_migrations_postgresql.py`), and an offline render of the chain as
+PostgreSQL SQL runs everywhere.
+
 ### One uvicorn worker
 
 Deployment runs a single uvicorn worker, and since 0.11.0 must: the scan queue,

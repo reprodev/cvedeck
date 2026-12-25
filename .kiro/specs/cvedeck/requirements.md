@@ -427,6 +427,11 @@ host.
     and IF the write fails or stops partway THEN it SHALL keep the previous set
     in use and remove the partial set on a later refresh. Of two refreshes that
     overlap, the one that started later SHALL be the one kept.
+13. WHEN THE system starts against an existing database, SQLite or PostgreSQL,
+    THEN it SHALL bring the schema to the current version, from any earlier
+    version CveDeck has used, without losing data; and a database brought up
+    to date this way SHALL have the same tables, columns and enum values as
+    one created fresh.
 
 ### Requirement 14: Accurate and reachable remediation guidance
 

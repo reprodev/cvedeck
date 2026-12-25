@@ -685,6 +685,22 @@ pre-Alembic database (tables, no `alembic_version`) is stamped at the baseline
 and migrated forward; a managed database is upgraded. SQLAlchemy persists enum
 *names*, which data migrations touching enum columns must account for.
 
+Req 13.13. Each Alembic command gets a connection with no transaction open, so
+Alembic owns the transaction. That is what `autocommit_block()` requires, and
+every revision that adds a label to a PostgreSQL enum type uses one, since
+`ALTER TYPE ... ADD VALUE` cannot run in the transaction that then uses the
+label. Until 0.19.3 `upgrade_to_head` opened the transaction itself, and a
+PostgreSQL database created before those revisions failed to upgrade across
+them with a bare `AssertionError`. With Alembic in charge, PostgreSQL runs an
+upgrade in one transaction (stepping out only for the enum labels) and SQLite,
+whose DDL Alembic treats as non-transactional, commits each revision with its
+version stamp. Revisions give boolean columns `sa.true()` / `sa.false()`
+defaults, never `sa.text("1")`, which PostgreSQL refuses and SQLite renders the
+same either way. The whole chain is tested on PostgreSQL in CI
+(`tests/test_migrations_postgresql.py`); the one schema difference allowed
+against a fresh database is `feed_status`'s `SKIPPED` label, which is never
+persisted and so is added by no revision.
+
 ### Frontend structure
 
 Logic that had been duplicated across views now lives in shared modules:

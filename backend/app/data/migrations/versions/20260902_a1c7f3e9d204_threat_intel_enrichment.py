@@ -60,7 +60,9 @@ def upgrade() -> None:
         sa.Column(
             "known_ransomware_use",
             sa.Boolean(),
-            server_default=sa.text("0"),
+            # sa.false(), not sa.text("0"): PostgreSQL refuses an integer
+            # default on a boolean column; SQLite renders both as 0.
+            server_default=sa.false(),
             nullable=False,
         ),
         sa.Column("notes", sa.String(), nullable=True),

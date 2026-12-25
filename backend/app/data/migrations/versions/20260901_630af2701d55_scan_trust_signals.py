@@ -41,10 +41,24 @@ def upgrade() -> None:
             sa.Column(
                 "last_scan_sources_ok",
                 sa.Boolean(),
-                server_default=sa.text("1"),
+                # sa.true(), not sa.text("1"): PostgreSQL refuses an integer
+                # default on a boolean column; SQLite renders both as 1.
+                server_default=sa.true(),
                 nullable=False,
             )
         )
+
+    # On PostgreSQL the status column is a native enum, which the baseline
+    # created without NEVER_SCANNED; the UPDATE below would fail writing it.
+    # ALTER TYPE ... ADD VALUE cannot run in the transaction that uses the
+    # value, so it runs on its own. IF NOT EXISTS leaves b3abe7f1ff0c, which
+    # adds it later for databases that skipped this, a no-op. SQLite stores
+    # these columns as VARCHAR and needs nothing.
+    if op.get_bind().dialect.name == "postgresql":
+        with op.get_context().autocommit_block():
+            op.execute(
+                sa.text("ALTER TYPE scan_status ADD VALUE IF NOT EXISTS 'NEVER_SCANNED'")
+            )
 
     # Rows enrolled but never scanned carry a provisional CONNECTION_FAILURE.
     op.execute(

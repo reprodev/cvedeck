@@ -116,7 +116,7 @@ same change.
 - [Scan history and finding diffs](docs/contributing/backend.md#scan-history-and-finding-diffs): Diffs key on CVE + package; partial scans resolve nothing; NULL counts are never shown as 0.
 - [Fleet-wide reads are batched](docs/contributing/backend.md#fleet-wide-reads-are-batched): Fleet-wide reads cost a fixed number of statements; no per-machine query in a fleet loop.
 - [Sync propagates rows never deletions](docs/contributing/backend.md#sync-propagates-rows-never-deletions): Sync copies rows, never deletions.
-- [Schema migrations use Alembic](docs/contributing/backend.md#schema-migrations-use-alembic): `upgrade_to_head` handles empty, pre-Alembic and managed databases; the env resolves the URL through `app/config.py`.
+- [Schema migrations use Alembic](docs/contributing/backend.md#schema-migrations-use-alembic): `upgrade_to_head` handles empty, pre-Alembic and managed databases; Alembic owns the transaction; booleans default to `sa.true()`/`sa.false()`; CI runs the chain on PostgreSQL.
 - [One uvicorn worker](docs/contributing/backend.md#one-uvicorn-worker): One uvicorn worker: the scan queue and slot live in that process.
 - [A feed refresh reapplies to stored findings](docs/contributing/backend.md#a-feed-refresh-reapplies-to-stored-findings): Every refresh path goes through `refresh_feeds_and_reapply`; a fourth trigger calls it, never rewrites it.
 - [A reapply never touches the demo fleet](docs/contributing/backend.md#a-reapply-never-touches-the-demo-fleet): The demo fleet is never reapplied: three separate guards, one per path.

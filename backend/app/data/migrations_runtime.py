@@ -49,13 +49,39 @@ def alembic_config(engine: Engine | None = None) -> Config:
     return cfg
 
 
+def _run_alembic(engine: Engine, command_fn, *args) -> None:
+    """Run one Alembic command on a connection with no transaction open (Req 13.13).
+
+    Alembic must own the transaction: a revision that adds a value to a
+    PostgreSQL enum type runs ``ALTER TYPE ... ADD VALUE`` inside
+    ``autocommit_block()``, which commits Alembic's transaction, runs the
+    statement on its own, and begins another -- and fails with a bare
+    ``AssertionError`` when the transaction was opened by the caller instead.
+    Until 0.19.3 ``upgrade_to_head`` wrapped every command in
+    ``engine.begin()``, so a PostgreSQL deployment could not upgrade across
+    any of those revisions.
+
+    With Alembic in charge, PostgreSQL runs the whole upgrade in one
+    transaction (it has transactional DDL), stepping out of it only for the
+    enum values; SQLite, whose DDL Alembic treats as non-transactional,
+    commits each revision with its version stamp, so a failure leaves the
+    database at the last revision that completed. The final ``commit`` closes
+    anything SQLAlchemy began implicitly after Alembic's own commit.
+    """
+    with engine.connect() as connection:
+        cfg = alembic_config()
+        cfg.attributes["connection"] = connection
+        command_fn(cfg, *args)
+        connection.commit()
+
+
 def _current_revision(engine: Engine) -> str | None:
     with engine.connect() as connection:
         return MigrationContext.configure(connection).get_current_revision()
 
 
 def upgrade_to_head(engine: Engine) -> None:
-    """Ensure ``engine``'s schema matches the ORM metadata.
+    """Ensure ``engine``'s schema matches the ORM metadata (Req 13.13).
 
     Safe to call on every startup and idempotent. Never drops or rewrites data.
     """
@@ -66,26 +92,21 @@ def upgrade_to_head(engine: Engine) -> None:
     if not (tables & known_tables):
         # Fresh database: create everything, then record it as current.
         Base.metadata.create_all(engine)
-        with engine.begin() as connection:
-            cfg = alembic_config()
-            cfg.attributes["connection"] = connection
-            command.stamp(cfg, "head")
+        _run_alembic(engine, command.stamp, "head")
         _LOGGER.info("initialized a fresh database at the current schema")
         return
 
-    with engine.begin() as connection:
-        cfg = alembic_config()
-        cfg.attributes["connection"] = connection
+    if "alembic_version" not in tables:
+        # Pre-Alembic deployment: adopt it at the baseline, then migrate.
+        _LOGGER.info(
+            "existing database is not under version control; "
+            "stamping baseline %s before upgrading",
+            BASELINE_REVISION,
+        )
+        _run_alembic(engine, command.stamp, BASELINE_REVISION)
 
-        if "alembic_version" not in tables:
-            # Pre-Alembic deployment: adopt it at the baseline, then migrate.
-            _LOGGER.info(
-                "existing database is not under version control; "
-                "stamping baseline %s before upgrading",
-                BASELINE_REVISION,
-            )
-            command.stamp(cfg, BASELINE_REVISION)
-
-        command.upgrade(cfg, "head")
+    # Each command on its own connection, so the upgrade never starts inside a
+    # transaction the stamp left open.
+    _run_alembic(engine, command.upgrade, "head")
 
     _LOGGER.info("database schema is at revision %s", _current_revision(engine))

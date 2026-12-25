@@ -8,6 +8,26 @@ All notable changes to the **CveDeck** project are documented here.
 
 ---
 
+## [0.19.3] - 2026-12-25
+
+PostgreSQL databases created before 0.13.0 can be upgraded again.
+
+### Fixed
+
+- **A PostgreSQL database created before 0.13.0 can be upgraded again** (Req
+  13.13). Starting any later release against one failed while migrating it, with a
+  bare `AssertionError`: the migrations that add a status value to a PostgreSQL enum
+  type must manage their own transaction, and CveDeck opened it for them. Running
+  the whole migration history from scratch on PostgreSQL also failed, earlier, on two
+  boolean columns given integer defaults and on a status written before its enum
+  value existed. All three are fixed, and the whole history now runs on a real
+  PostgreSQL server in CI, ending in the same schema as a fresh database. SQLite
+  databases, the default, were never affected and migrate exactly as before.
+
+No new migration; existing ones were corrected. No settings change.
+
+---
+
 ## [0.19.2] - 2026-12-25
 
 Dependency updates only.
