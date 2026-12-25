@@ -8,6 +8,22 @@ All notable changes to the **CveDeck** project are documented here.
 
 ---
 
+## [0.19.2] - 2026-12-25
+
+Dependency updates only.
+
+### Changed
+
+- fastapi 0.168.4, uvicorn 0.58.0; vite 8.4.5, @vitejs/plugin-react 6.4.0;
+  hypothesis and the frontend test tooling; `actions/setup-node` 7.2.0
+  (Dependabot #59, #60, #61). Nothing here changes how CveDeck behaves:
+  uvicorn 0.58 prefers faster HTTP and event-loop libraries only when they
+  are installed, and CveDeck's image installs neither.
+
+No migration.
+
+---
+
 ## [0.19.1] - 2026-12-25
 
 A wrong passphrase on a modern SSH key now says so.
