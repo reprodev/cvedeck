@@ -19,4 +19,4 @@ starlette==1.11.2
 
 # PostgreSQL driver, used when CVEDECK_DB_URL points at postgresql+psycopg://.
 # Harmless when the deployment stays on the default SQLite database.
-psycopg[binary]==3.3.10
+psycopg[binary]==3.3.11
